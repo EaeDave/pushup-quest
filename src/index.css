@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #0b1020;
+  color: #e5e7eb;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Mobile-first: block rubber-band scroll so the battle screen feels native. */
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Monster reactions. Re-triggered by remounting via a changing React key. */
+@keyframes hit-flash {
+  0% {
+    transform: scale(1);
+    filter: none;
+  }
+  35% {
+    transform: scale(1.18) rotate(-5deg);
+    filter: brightness(1.7) drop-shadow(0 0 14px #f87171);
+  }
+  100% {
+    transform: scale(1);
+    filter: none;
+  }
+}
+
+@keyframes defeat-pop {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  45% {
+    transform: scale(0.55) rotate(22deg);
+    opacity: 0.3;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-hit {
+  animation: hit-flash 0.3s ease;
+}
+
+.animate-defeat {
+  animation: defeat-pop 0.5s ease;
+}
