@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "clean-code-for-agents": {
+      "source": "EaeDave/skills",
+      "sourceType": "github",
+      "skillPath": "clean-code-for-agents/SKILL.md",
+      "computedHash": "f778957b40d9b9c84b8429a5921b07778767a464a5c359aeb020378f582af23b"
+    }
+  }
+}

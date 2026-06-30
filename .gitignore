@@ -32,7 +32,3 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # Finder (MacOS) folder config
 .DS_Store
-
-# agent tooling (local harness, not part of the project)
-.agents/
-skills-lock.json
