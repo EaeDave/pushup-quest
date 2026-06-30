@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { useGameStore } from "../game/gameStore";
 import { xpToNextLevel } from "../game/progression";
 import { createMediapipePoseProvider } from "../pose/mediapipePoseProvider";
+import type { PushupPhase } from "../pose/pushupDetector";
 import { useCamera } from "../hooks/useCamera";
 import { usePushupDetection, type DetectionFrame } from "../hooks/usePushupDetection";
 import { drawPoseOverlay } from "../ui/poseOverlay";
@@ -9,6 +10,12 @@ import { CameraView } from "../ui/CameraView";
 import { MonsterCard } from "../ui/MonsterCard";
 import { XpBar } from "../ui/XpBar";
 import { StatStrip } from "../ui/StatStrip";
+
+interface DetectSnapshot {
+  angle: number;
+  phase: PushupPhase;
+  inPosition: boolean;
+}
 
 function renderOverlay(
   canvas: HTMLCanvasElement | null,
@@ -24,12 +31,21 @@ function renderOverlay(
   if (ctx) drawPoseOverlay(ctx, data.frame.landmarks, true);
 }
 
+function detectionHint(status: string, detect: DetectSnapshot | null): string {
+  if (status !== "running") return "Preparando o detector…";
+  if (!detect || !detect.inPosition) {
+    return "Fique de frente, com os dois braços visíveis, em posição de prancha.";
+  }
+  const angle = Number.isNaN(detect.angle) ? "—" : `${detect.angle}°`;
+  return `Cotovelo ${angle} · ${detect.phase === "down" ? "suba para atacar!" : "desça!"}`;
+}
+
 export function BattleScreen() {
   // One provider instance for the screen's lifetime; the hook owns init/close.
   const provider = useMemo(() => createMediapipePoseProvider(), []);
   const { videoRef, status: cameraStatus, errorMessage } = useCamera();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [elbowAngle, setElbowAngle] = useState<number | null>(null);
+  const [detect, setDetect] = useState<DetectSnapshot | null>(null);
 
   const monster = useGameStore((s) => s.monster);
   const level = useGameStore((s) => s.level);
@@ -46,16 +62,13 @@ export function BattleScreen() {
     onRep: registerRep,
     onFrame: (data) => {
       renderOverlay(canvasRef.current, videoRef.current, data);
-      setElbowAngle(Number.isNaN(data.elbowAngle) ? null : Math.round(data.elbowAngle));
+      setDetect({
+        angle: Number.isNaN(data.elbowAngle) ? NaN : Math.round(data.elbowAngle),
+        phase: data.phase,
+        inPosition: data.inPosition,
+      });
     },
   });
-
-  const hint =
-    detectionStatus !== "running"
-      ? "Preparando o detector…"
-      : elbowAngle === null
-        ? "Fique de frente para a câmera, em posição de prancha."
-        : `Cotovelo: ${elbowAngle}° — desça e suba para atacar!`;
 
   return (
     <main className="relative mx-auto flex h-[100dvh] max-w-md flex-col">
@@ -76,7 +89,9 @@ export function BattleScreen() {
 
       <div className="relative z-10 mt-auto space-y-3 p-4">
         <MonsterCard monster={monster} lastEvent={lastEvent} hitKey={totalReps} />
-        <p className="text-center text-sm text-slate-300">{hint}</p>
+        <p className="text-center text-sm text-slate-300">
+          {detectionHint(detectionStatus, detect)}
+        </p>
       </div>
     </main>
   );

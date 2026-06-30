@@ -2,15 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import type { PoseProvider } from "../pose/poseProvider";
 import type { PoseFrame } from "../pose/poseTypes";
-import { elbowAngleDegrees } from "../pose/elbowAngle";
-import { createRepCounter } from "../pose/repCounter";
-import { DETECT_INTERVAL_MS, REP_COUNTER_CONFIG } from "../pose/poseConfig";
+import { createPushupDetector, type PushupPhase } from "../pose/pushupDetector";
+import { DETECT_INTERVAL_MS, PUSHUP_CONFIG } from "../pose/poseConfig";
 
 export type DetectionStatus = "idle" | "loading" | "running" | "error";
 
 export interface DetectionFrame {
   frame: PoseFrame;
+  /** Smoothed elbow angle (deg), NaN when not measurable. */
   elbowAngle: number;
+  phase: PushupPhase;
+  /** Both arms tracked well enough to count reps. */
+  inPosition: boolean;
 }
 
 interface DetectionOptions {
@@ -22,10 +25,10 @@ interface DetectionOptions {
 }
 
 /**
- * Run the per-frame loop: detect a pose, convert it to an elbow angle, feed the
- * rep counter, and report counted reps. Decoupled from rendering so the camera
- * layer never touches game state directly. Callbacks are read through refs so
- * the rAF loop is not torn down and rebuilt on every parent render.
+ * Run the per-frame loop: detect a pose and feed it to the hardened pushup
+ * detector, reporting counted reps. Decoupled from rendering so the camera layer
+ * never touches game state directly. Callbacks are read through refs so the rAF
+ * loop is not torn down and rebuilt on every parent render.
  */
 export function usePushupDetection(options: DetectionOptions): DetectionStatus {
   const { videoRef, provider, enabled, onRep, onFrame } = options;
@@ -41,7 +44,7 @@ export function usePushupDetection(options: DetectionOptions): DetectionStatus {
     let active = true;
     let rafId = 0;
     let lastDetectMs = Number.NEGATIVE_INFINITY;
-    const counter = createRepCounter(REP_COUNTER_CONFIG);
+    const detector = createPushupDetector(PUSHUP_CONFIG);
 
     function tick(now: number) {
       if (!active) return;
@@ -51,9 +54,14 @@ export function usePushupDetection(options: DetectionOptions): DetectionStatus {
       lastDetectMs = now;
       const frame = provider.detect(video, now);
       if (!frame) return;
-      const elbowAngle = elbowAngleDegrees(frame.landmarks);
-      if (counter.update(elbowAngle, now).counted) onRepRef.current();
-      onFrameRef.current?.({ frame, elbowAngle });
+      const result = detector.update(frame, now);
+      if (result.counted) onRepRef.current();
+      onFrameRef.current?.({
+        frame,
+        elbowAngle: result.elbowAngle,
+        phase: result.phase,
+        inPosition: result.inPosition,
+      });
     }
 
     setStatus("loading");

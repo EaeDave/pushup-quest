@@ -14,11 +14,11 @@ with Tauri later (so the frontend stays a static SPA — no SSR).
 ## Architecture (data flow)
 
 ```
-useCamera ─▶ PoseProvider.detect ─▶ elbowAngleDegrees ─▶ repCounter (state
-machine) ─▶ gameStore.registerRep ─▶ React UI
+useCamera ─▶ PoseProvider.detect (image + 3D world landmarks) ─▶ pushupDetector
+(measure + ROM rep state machine) ─▶ gameStore.registerRep ─▶ React UI
 ```
 
-The pure pipeline — `src/pose/{geometry,elbowAngle,repCounter}`, `src/game/
+The pure pipeline — `src/pose/{geometry,pushupDetector}`, `src/game/
 {progression,monsters,gameStore}` — is framework-free and unit-tested. The
 camera + MediaPipe layer (`src/hooks`, `mediapipePoseProvider`) is the only
 edge that needs a real device, so keep logic out of it.
@@ -32,7 +32,7 @@ edge that needs a real device, so keep logic out of it.
 
 ## Map
 
-- `src/pose/` — geometry, landmark indices, elbow angle, rep counter, providers, config
+- `src/pose/` — geometry (2D/3D angle), landmark indices, pushup detector (frame measure + rep state machine), MediaPipe provider, config
 - `src/game/` — monsters, XP progression, Zustand store
 - `src/hooks/` — `useCamera`, `usePushupDetection` (the rAF detection loop)
 - `src/ui/` — HP/XP bars, monster card, camera view, canvas overlay

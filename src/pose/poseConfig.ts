@@ -1,4 +1,4 @@
-import type { RepCounterConfig } from "./repCounter";
+import type { PushupConfig } from "./pushupDetector";
 
 /**
  * MediaPipe asset locations. Centralized so swapping the CDN for locally
@@ -10,13 +10,20 @@ export const POSE_MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task";
 
 /**
- * Rep thresholds tuned for front-facing pushups: elbows near-straight at the
- * top, bent past ~100 deg at the bottom. The interval debounces camera jitter.
+ * Hardened front-view pushup thresholds. The elbow angle comes from 3D world
+ * landmarks; a rep needs the full range of motion confirmed over several frames,
+ * both arms visible, and real vertical shoulder travel. Tune here, not in the
+ * detector. `minShoulderTravel` is the main dial if the camera placement makes
+ * vertical motion small (lower it) or noisy (raise it).
  */
-export const REP_COUNTER_CONFIG: RepCounterConfig = {
-  downAngle: 100,
-  upAngle: 150,
-  minRepIntervalMs: 400,
+export const PUSHUP_CONFIG: PushupConfig = {
+  topAngle: 150,
+  bottomAngle: 95,
+  minVisibility: 0.6,
+  smoothing: 0.5,
+  confirmFrames: 3,
+  minRepIntervalMs: 600,
+  minShoulderTravel: 0.03,
 };
 
 /** Cap detection near 30fps; MediaPipe can't sustain 60fps on mid-range phones. */

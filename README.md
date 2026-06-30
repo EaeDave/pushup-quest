@@ -26,18 +26,21 @@ backend is a separate service rather than colocated server routes.
 ```mermaid
 graph LR
   Cam[useCamera<br/>front getUserMedia] --> MP[PoseProvider.detect<br/>MediaPipe]
-  MP -->|33 landmarks + visibility| EA[elbowAngleDegrees]
-  EA --> RC[repCounter<br/>state machine]
+  MP -->|image + 3D world landmarks| EA[measurePushupFrame<br/>both-arm elbow angle]
+  EA --> RC[pushupDetector<br/>ROM state machine]
   RC -->|counted rep| GS[gameStore<br/>Zustand]
   GS --> UI[BattleScreen<br/>monster · HP · XP]
   MP -.draw.-> OV[canvas skeleton overlay]
 ```
 
-Front-view pushups are read from the **elbow angle** (shoulder→elbow→wrist):
-near-straight at the top, bent past ~100° at the bottom. A hysteresis + debounce
-state machine turns that oscillation into reps, ignoring low-visibility frames.
-The whole pipeline is a set of pure functions, so it is unit-tested without a
-camera; only the camera/MediaPipe wiring needs a real device.
+Front-view pushups are read from the **elbow angle** computed on **3D world
+landmarks** (shoulder→elbow→wrist), so it is stable regardless of camera angle.
+A rep counts only when **both arms** are tracked and the smoothed angle is held
+at the top, then the bottom, then the top again (full range of motion over
+several frames), **and** the shoulders actually travel vertically — so a single
+twitching elbow or a static torso never scores. The whole pipeline is pure
+functions, unit-tested (incl. those false-positive cases) without a camera; only
+the camera/MediaPipe wiring needs a real device.
 
 ## Getting started
 
